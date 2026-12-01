@@ -1,0 +1,9 @@
+# SIM Telecom — v5: reforço de segurança
+
+Instalação nova: scripts/configurar.sh, editar .env, scripts/instalar.sh. URL https://192.168.1.20:8080. Instale a CA interna do Caddy nos clientes por canal confiável; nunca ignore avisos TLS. Restrinja a porta 8080 à rede corporativa no firewall e nas ACLs. Não exponha Docker/PostgreSQL à internet. Para atualização, faça backup verificado antes de aplicar o schema; preserve .env e volumes existentes, ajuste APP_URL e HELP_DESK_HOST. Sessões anteriores serão invalidadas. Não execute compose down -v.
+
+Mudanças: tokens aleatórios armazenados por hash no PostgreSQL, expiração de 8 horas e revogação no logout e troca de senha; limite persistente de login por conta e IP; validação estrita de Origin nas operações de escrita; headers defensivos, limite de corpo no proxy, escape de HTML em e-mails, TLS obrigatório no SMTP, transação de status e histórico, controle de concorrência, fonte local e porta 8080. O limite de IP presume que apenas o proxy Caddy alcança a aplicação. Configure a retenção periódica de sessões e limites vencidos no banco.
+
+Primeiro login: ADMIN_EMAIL e ADMIN_PASSWORD do .env gerado localmente. Troque a senha no painel antes de liberar acesso. Proteja .env e backups; não compartilhe credenciais. Recomenda-se remover a senha inicial do .env após provisionamento, mantendo procedimento administrativo seguro para futuras instalações (o seed exige senha). 
+
+Pendências: MFA/SSO Entra ID, recuperação de senha, auditoria de eventos de segurança, política de retenção e criptografia de backups, CSP completa com nonce, integração Microsoft Graph, fila de reenvio de e-mail, auditoria de dependências, testes integrados e de carga. A proteção por Origin exige a URL exata e navegadores compatíveis. Não é certificação de segurança. SMTP existente não equivale a Graph e pode não funcionar no Microsoft 365 sem configuração autorizada.

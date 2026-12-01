@@ -1,0 +1,2 @@
+import {redirect} from 'next/navigation';import {getCurrentUser} from '@/lib/auth';import Module from './ui';
+export default async function Page({searchParams}:{searchParams:Promise<{kind?:string}>}){const u=await getCurrentUser();if(!u)redirect('/login');const k=(await searchParams).kind||'knowledge';if(!['inventory','knowledge','maintenance','team'].includes(k)||u.role==='COLLABORATOR'&&['inventory','team'].includes(k))redirect('/central');return <Module key={k} kind={k}/>}

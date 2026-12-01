@@ -1,0 +1,6 @@
+import {createHash,randomBytes} from "node:crypto";
+import {createRemoteJWKSet,jwtVerify} from "jose";
+export function entraConfig(){const tenant=process.env.ENTRA_TENANT_ID||"",client=process.env.ENTRA_CLIENT_ID||"",secret=process.env.ENTRA_CLIENT_SECRET||"",base=new URL(process.env.APP_URL||"https://192.168.1.20:8080");const guid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;if(!guid.test(tenant)||!guid.test(client)||!secret||base.protocol!=="https:")throw Error("Entra não configurado");return {tenant:tenant.toLowerCase(),client,secret,base:base.origin,redirect:base.origin+"/api/auth/entra/callback"};}
+export const random=()=>randomBytes(32).toString("base64url");
+export const challenge=(v:string)=>createHash("sha256").update(v).digest("base64url");
+export async function validateIdToken(token:string,nonce:string){const c=entraConfig();const jwks=createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${c.tenant}/discovery/v2.0/keys`));const {payload}=await jwtVerify(token,jwks,{issuer:`https://login.microsoftonline.com/${c.tenant}/v2.0`,audience:c.client,algorithms:["RS256"],requiredClaims:["exp","iat","sub","nonce","tid","oid"]});if(payload.nonce!==nonce||payload.tid!==c.tenant||typeof payload.oid!=="string")throw Error("Identidade inválida");return payload.oid;}

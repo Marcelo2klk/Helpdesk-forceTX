@@ -1,0 +1,16 @@
+https://{$HELP_DESK_HOST} {
+    tls internal
+    encode zstd gzip
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy same-origin
+        -Server
+    }
+    request_body {
+        max_size 6MB
+    }
+    reverse_proxy app:3000 {
+        header_up X-Real-IP {remote_host}
+    }
+}

@@ -1,0 +1,1 @@
+import {getCurrentUser} from '@/lib/auth';import {redirect} from 'next/navigation';import UI from './ui';export default async function Page(){const u=await getCurrentUser();if(!u||u.role==='COLLABORATOR')redirect('/central');return <UI/>}

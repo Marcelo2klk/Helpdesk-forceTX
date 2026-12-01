@@ -1,0 +1,175 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  TECHNICIAN
+  COLLABORATOR
+}
+
+enum TicketStatus {
+  OPEN
+  WAITING_ASSIGNMENT
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_USER
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(COLLABORATOR)
+  department   String?
+  mfaSecret    String?
+  mfaLastStep  Int @default(0)
+  entraObjectId String? @unique
+  active       Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+  tickets      Ticket[]  @relation("Requester")
+  assigned     Ticket[]  @relation("Assignee")
+  messages     Message[]
+  events       TicketEvent[]
+}
+
+model Ticket {
+  id            String       @id @default(cuid())
+  number        Int          @unique @default(autoincrement())
+  title         String
+  description   String       @db.Text
+  category      String
+  priority      Priority     @default(MEDIUM)
+  status        TicketStatus @default(OPEN)
+  requesterId   String
+  assigneeId    String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  resolvedAt    DateTime?
+  requester     User         @relation("Requester", fields: [requesterId], references: [id])
+  assignee      User?        @relation("Assignee", fields: [assigneeId], references: [id])
+  messages      Message[]
+  events        TicketEvent[]
+  @@index([status, priority])
+  @@index([requesterId])
+  @@index([assigneeId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  body      String   @db.Text
+  createdAt DateTime @default(now())
+  ticketId  String
+  authorId  String
+  ticket    Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id])
+  @@index([ticketId, createdAt])
+}
+
+model TicketEvent {
+  id        String       @id @default(cuid())
+  from      TicketStatus?
+  to        TicketStatus
+  note      String?
+  createdAt DateTime     @default(now())
+  ticketId  String
+  actorId   String
+  ticket    Ticket       @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  actor     User         @relation(fields: [actorId], references: [id])
+  @@index([ticketId, createdAt])
+}
+model Session {
+  id String @id
+  userId String
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+  @@index([expiresAt])
+}
+model LoginLimit {
+  key String @id
+  count Int
+  expiresAt DateTime
+  @@index([expiresAt])
+}
+
+model SecurityAudit {
+ id String @id @default(cuid())
+ actorId String?
+ action String
+ createdAt DateTime @default(now())
+ @@index([createdAt])
+}
+
+model Attachment {
+ id String @id @default(cuid())
+ ticketId String
+ authorId String
+ name String
+ mime String
+ data Bytes
+ createdAt DateTime @default(now())
+ @@index([ticketId])
+}
+model InternalNote {
+ id String @id @default(cuid())
+ ticketId String
+ authorId String
+ body String
+ createdAt DateTime @default(now())
+ @@index([ticketId, createdAt])
+}
+model Satisfaction {
+ ticketId String @id
+ score Int
+ comment String
+ createdAt DateTime @default(now())
+}
+model ReadCursor {
+ userId String
+ ticketId String
+ readAt DateTime
+ @@id([userId,ticketId])
+}
+model EnterpriseEntry {
+ id String @id @default(cuid())
+ kind String
+ title String
+ body String
+ authorId String
+ scheduledAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([kind, createdAt])
+}
+
+model MailOutbox {
+ id String @id @default(cuid())
+ recipient String
+ subject String
+ html String
+ attempts Int @default(0)
+ nextAttempt DateTime @default(now())
+ sentAt DateTime?
+ createdAt DateTime @default(now())
+ @@index([sentAt,nextAttempt])
+}
+model MailReceipt {
+ id String @id
+ createdAt DateTime @default(now())
+}

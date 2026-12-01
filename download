@@ -1,0 +1,14 @@
+node_modules
+.next
+.env
+.DS_Store
+*.log
+certificados/
+backups/
+
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+*.gpg
